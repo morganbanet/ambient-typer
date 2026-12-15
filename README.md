@@ -61,11 +61,11 @@ Left, right and middle clicks, the two side buttons and the scroll wheel all mak
 
 Browse the [Mechvibes](https://mechvibes.com) community library and install packs with one click:
 
-- Search by name, pick **Keyboard** or **Mouse**, and sort by **Newest** or **Popular**. **Official only** shows just the packs made by Mechvibes.
+- Search by name, pick **Keyboard** or **Mouse**, and sort by **Newest** or **Popular**. **Official only** (on at first) shows just the packs made by Mechvibes; turn it off to see the whole community library.
 - Click a pack's name to open its page on mechvibes.com.
 - **Install** downloads the pack, checks it against the library's checksum and switches to it. Installed packs show **Use** or **In use**, and **Update** when the author has published a newer version.
 
-![The Get more packs tab, listing community packs from the Mechvibes library](docs/screenshots/library.png)
+![The Get more packs tab, listing the most popular official packs from the Mechvibes library](docs/screenshots/library.png)
 
 ### Settings
 

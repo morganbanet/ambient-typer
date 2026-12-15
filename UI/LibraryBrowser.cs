@@ -126,7 +126,7 @@ sealed class LibraryBrowser : Panel
     readonly SearchBox search = new();
     readonly Segmented kindPicker = new("Keyboard", "Mouse");
     readonly Segmented sortPicker = new("Newest", "Popular");
-    readonly ToggleSwitch officialSwitch = new();
+    readonly ToggleSwitch officialSwitch = new() { Checked = true }; // official Mechvibes packs first; switch off for all
     readonly Panel list = new() { AutoScroll = true, BackColor = Theme.Bg };
     readonly FlatButton more = new() { Text = "Load more", Size = new Size(160, 34) };
     readonly Label status;
