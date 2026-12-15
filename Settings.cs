@@ -9,7 +9,7 @@ sealed class Settings
     public string Pack { get; set; } = DefaultPacks.KeyboardName;
     public float Volume { get; set; } = 0.5f;
     public bool KeyUpSounds { get; set; } = true;
-    public bool StereoSpread { get; set; } = true;
+    public bool StereoSpread { get; set; } = false;
     public bool Welcomed { get; set; }
     public bool TrayHintShown { get; set; }
 
@@ -69,29 +69,50 @@ static class Startup
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     const string ValueName = "AmbientTyper";
 
-    static string Command => $"\"{Environment.ProcessPath}\"";
+    /// <summary>Passed by the startup entry so signing in starts the app quietly in the tray (no window).</summary>
+    public const string BackgroundFlag = "--background";
 
-    public static bool IsEnabled
+    static string CommandFor(string exePath) => $"\"{exePath}\" {BackgroundFlag}";
+
+    /// <summary>The exe path the startup entry launches, or null if there's no entry.</summary>
+    static string? EntryPath()
     {
-        get
+        using var key = Registry.CurrentUser.OpenSubKey(RunKey);
+        if (key?.GetValue(ValueName) is not string s || s.Length == 0) return null;
+        s = s.Trim();
+        if (s.StartsWith('"'))
         {
-            using var key = Registry.CurrentUser.OpenSubKey(RunKey);
-            return key?.GetValue(ValueName) is string s && string.Equals(s, Command, StringComparison.OrdinalIgnoreCase);
+            int end = s.IndexOf('"', 1);
+            return end > 0 ? s[1..end] : s.Trim('"');
         }
+        int space = s.IndexOf(" --", StringComparison.Ordinal);
+        return space > 0 ? s[..space] : s;
     }
+
+    public static bool IsEnabled => PointsTo(Environment.ProcessPath ?? "");
 
     /// <summary>Turns starting with Windows on or off, for this exe or (from the installer) the given one.</summary>
     public static void Set(bool enabled, string? exePath = null)
     {
         using var key = Registry.CurrentUser.CreateSubKey(RunKey);
-        if (enabled) key.SetValue(ValueName, exePath == null ? Command : $"\"{exePath}\"");
+        if (enabled) key.SetValue(ValueName, CommandFor(exePath ?? Environment.ProcessPath!));
         else key.DeleteValue(ValueName, throwOnMissingValue: false);
     }
 
     /// <summary>True when the startup entry launches the given exe.</summary>
-    public static bool PointsTo(string exePath)
+    public static bool PointsTo(string exePath) =>
+        EntryPath() is { } path && path.Equals(exePath, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Adds the background flag to a startup entry for this exe written by version 1.2.0 or earlier.</summary>
+    public static void UpgradeEntry()
     {
-        using var key = Registry.CurrentUser.OpenSubKey(RunKey);
-        return key?.GetValue(ValueName) is string s && s.Trim('"').Equals(exePath, StringComparison.OrdinalIgnoreCase);
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunKey);
+            string exe = Environment.ProcessPath ?? "";
+            if (key?.GetValue(ValueName) is string s && PointsTo(exe) && !s.Contains(BackgroundFlag, StringComparison.Ordinal))
+                Set(true);
+        }
+        catch { }
     }
 }

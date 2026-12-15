@@ -34,10 +34,12 @@ static class Program
 
         using var mutex = new Mutex(true, @"Local\AmbientTyper.SingleInstance", out bool isFirstInstance);
         using var showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\AmbientTyper.ShowWindow");
+        // Started from the Start menu, a shortcut or the installer: open the window. At sign-in: tray only.
+        bool background = args.Contains(Startup.BackgroundFlag);
         if (!isFirstInstance)
         {
             // Already running: ask that instance to open its window instead.
-            showSignal.Set();
+            if (!background) showSignal.Set();
             return 1;
         }
 
@@ -46,7 +48,7 @@ static class Program
         exitSignal.Reset();
 
         ApplicationConfiguration.Initialize();
-        Application.Run(new TrayApp(showSignal, exitSignal));
+        Application.Run(new TrayApp(showSignal, exitSignal, showWindow: !background));
         return 0;
     }
 

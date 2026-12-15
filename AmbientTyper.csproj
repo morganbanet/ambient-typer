@@ -10,7 +10,7 @@
     <RootNamespace>AmbientTyper</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <InvariantGlobalization>true</InvariantGlobalization>
-    <Version>1.2.0</Version>
+    <Version>1.2.1</Version>
     <!-- No WinForms designer is used, so designer-serialization attributes aren't needed. -->
     <NoWarn>$(NoWarn);WFO1000</NoWarn>
     <Product>Ambient Typer</Product>

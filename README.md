@@ -18,7 +18,7 @@ If you build from source, there's also a portable copy, `dist\AmbientTyper.exe`,
 
 ## Run it
 
-Start Ambient Typer from the Start menu (or double-click the portable exe). A keycap icon appears in the system tray (you may need to click the `^` arrow to see it). The settings window opens on first launch.
+Start Ambient Typer from the Start menu (or double-click the portable exe). A keycap icon appears in the system tray (you may need to click the `^` arrow to see it). The settings window opens whenever you start it yourself (and after installing); when it starts with Windows it stays quietly in the tray.
 
 - **Left-click** the tray icon, or launch the exe again, to open the settings window.
 - **Right-click** the tray icon for quick options: mute, mouse sounds, sound pack, volume and exit.
@@ -39,7 +39,7 @@ The switch at the top mutes or unmutes everything. Below it are four tabs. You c
 
   Packs you install or add also appear here.
 - **Get more packs** opens the library tab. **Import .zip…** installs a Mechvibes pack you've downloaded; you can also drag a `.zip` or a folder of sounds onto the window. **Open folder** shows where packs are kept, and **Reload** picks up packs you've copied there.
-- **Volume** (keyboard only; the mouse has its own), **Key release sounds** (a softer sound when a key comes back up), **Stereo spread** (left-hand keys sound from the left; best with headphones) and **Start with Windows**.
+- **Volume** (keyboard only; the mouse has its own), **Key release sounds** (a softer sound when a key comes back up), **Stereo spread** (off by default: left-hand keys sound from the left; best with headphones) and **Start with Windows**.
 - **Live preview**: a keyboard that lights up as you press keys anywhere. With a Mechvibes pack, a dot marks each key that has its own recorded sound.
 
 Holding a key down plays one sound, not a stream of repeats.

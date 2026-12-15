@@ -59,7 +59,7 @@ sealed class TrayApp : ApplicationContext
     /// <summary>The window/taskbar icon in the current theme.</summary>
     public Icon WindowIcon => windowIcon;
 
-    public TrayApp(EventWaitHandle showSignal, EventWaitHandle? exitSignal = null)
+    public TrayApp(EventWaitHandle showSignal, EventWaitHandle? exitSignal = null, bool showWindow = false)
     {
         this.showSignal = showSignal;
         this.exitSignal = exitSignal;
@@ -112,13 +112,15 @@ sealed class TrayApp : ApplicationContext
         }) { IsBackground = true, Name = "Show signal" }.Start();
 
         _ = LoadPacksAsync();
+        Startup.UpgradeEntry();
 
         if (!settings.Welcomed)
         {
             settings.Welcomed = true;
             settings.Save();
-            ShowWindow();
+            showWindow = true;
         }
+        if (showWindow) ShowWindow();
     }
 
     // ---------- keyboard → sound ----------
