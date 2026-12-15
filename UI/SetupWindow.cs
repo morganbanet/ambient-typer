@@ -19,7 +19,14 @@ sealed class SetupWindow : Form
         string? installed = Installer.InstalledVersion();
         if (silent)
         {
-            try { Installer.Install(new Installer.Options(DesktopShortcut: true, StartWithWindows: false, LaunchWhenDone: false)); return 0; }
+            // A fresh silent install adds a desktop shortcut and doesn't start with Windows; an update keeps
+            // whatever the user had.
+            bool update = installed != null;
+            var options = new Installer.Options(
+                DesktopShortcut: !update || Installer.HasDesktopShortcut,
+                StartWithWindows: update && Startup.PointsTo(Installer.InstalledExe),
+                LaunchWhenDone: false);
+            try { Installer.Install(options); return 0; }
             catch { return 1; }
         }
 
