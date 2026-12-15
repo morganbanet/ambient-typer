@@ -1,0 +1,26 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>AmbientTyper</AssemblyName>
+    <RootNamespace>AmbientTyper</RootNamespace>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <Version>1.2.0</Version>
+    <!-- No WinForms designer is used, so designer-serialization attributes aren't needed. -->
+    <NoWarn>$(NoWarn);WFO1000</NoWarn>
+    <Product>Ambient Typer</Product>
+    <ApplicationIcon>AmbientTyper.ico</ApplicationIcon>
+    <Description>Plays keyboard and mouse sound effects while you type.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NAudio" Version="2.2.1" />
+    <PackageReference Include="NVorbis" Version="0.10.5" />
+  </ItemGroup>
+
+</Project>

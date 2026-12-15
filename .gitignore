@@ -1,0 +1,10 @@
+# Build output (the installer is attached to GitHub releases instead)
+bin/
+obj/
+dist/
+installer/
+
+# Editors
+.vs/
+.vscode/
+*.user
