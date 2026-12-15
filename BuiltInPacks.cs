@@ -4,6 +4,19 @@
 /// Built-in sound packs, synthesised at start-up (no audio files to ship). Every pack gets several
 /// slightly different variants per key type so typing sounds organic rather than looped.
 /// </summary>
+/// <summary>
+/// The packs new users start with. They're official Mechvibes recordings licensed for personal use only, so they
+/// aren't shipped with the app: it downloads them from the Mechvibes library on first run (built-in sounds play
+/// until then, or if the PC is offline).
+/// </summary>
+static class DefaultPacks
+{
+    public const string KeyboardName = "CherryMX Brown - ABS keycaps";
+    public const string KeyboardId = "default-keyboard-cherrymx-brown-abs";
+    public const string MouseName = "Wooden";
+    public const string MouseId = "default-mouse-wooden";
+}
+
 static class BuiltInPacks
 {
     public const string DefaultPackName = "Mechanical — clicky";

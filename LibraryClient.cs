@@ -1,4 +1,4 @@
-using System.Net.Http.Json;
+﻿using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -66,6 +66,17 @@ static class LibraryClient
         using var response = await http.GetAsync(Base + "/api/sound-packs?" + string.Join("&", qs), ct);
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<LibraryPage>(json, ct) ?? new LibraryPage();
+    }
+
+    sealed class PackEnvelope { public LibraryPack? Pack { get; set; } }
+
+    /// <summary>Looks up one pack by its library id.</summary>
+    public static async Task<LibraryPack> GetAsync(string id, CancellationToken ct)
+    {
+        using var response = await http.GetAsync($"{Base}/api/sound-packs/{Uri.EscapeDataString(id)}", ct);
+        response.EnsureSuccessStatusCode();
+        var envelope = await response.Content.ReadFromJsonAsync<PackEnvelope>(json, ct);
+        return envelope?.Pack ?? throw new InvalidDataException("The library didn't return that pack.");
     }
 
     /// <summary>Downloads a pack's zip to a temp file, checking its size and SHA-256. Returns the file path.</summary>

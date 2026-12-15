@@ -111,7 +111,7 @@ sealed class TrayApp : ApplicationContext
             catch { } // handle closed during shutdown
         }) { IsBackground = true, Name = "Show signal" }.Start();
 
-        _ = ReloadPacksAsync(announce: false);
+        _ = LoadPacksAsync();
 
         if (!settings.Welcomed)
         {
@@ -358,6 +358,58 @@ sealed class TrayApp : ApplicationContext
         packs.Concat(mousePacks).FirstOrDefault(p => p.Library?.Id == libraryId);
 
     public bool IsCurrent(SoundPack p) => p == pack || p == mousePack;
+
+    /// <summary>True while the default packs are being downloaded on first run.</summary>
+    public bool IsFetchingDefaults { get; private set; }
+
+    async Task LoadPacksAsync()
+    {
+        await ReloadPacksAsync(announce: false);
+        await FetchMissingDefaultsAsync();
+    }
+
+    /// <summary>
+    /// Downloads the default packs (Cherry MX Brown and Wooden) if they're still the chosen packs but aren't
+    /// installed yet, which is the case on first run. Quiet: no previews, no messages. If it fails (offline, say),
+    /// the built-in packs keep playing and it tries again next launch.
+    /// </summary>
+    async Task FetchMissingDefaultsAsync()
+    {
+        var wanted = new List<string>();
+        if (settings.Pack == DefaultPacks.KeyboardName && pack.Name != DefaultPacks.KeyboardName && FindInstalled(DefaultPacks.KeyboardId) == null)
+            wanted.Add(DefaultPacks.KeyboardId);
+        if (settings.MousePack == DefaultPacks.MouseName && mousePack.Name != DefaultPacks.MouseName && FindInstalled(DefaultPacks.MouseId) == null)
+            wanted.Add(DefaultPacks.MouseId);
+        if (wanted.Count == 0) return;
+
+        IsFetchingDefaults = true;
+        Changed();
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+            foreach (string id in wanted)
+            {
+                string? zip = null;
+                try
+                {
+                    var lp = await LibraryClient.GetAsync(id, cts.Token);
+                    zip = await LibraryClient.DownloadAsync(lp, null, cts.Token);
+                    var info = new LibraryInfo(lp.Id, lp.Revision, lp.Name, lp.Author, lp.License, lp.PageUrl);
+                    await Task.Run(() => CustomPacks.Install(zip, lp.Kind, lp.Name, info, null), cts.Token);
+                }
+                catch { } // try again next launch
+                finally
+                {
+                    if (zip != null) try { File.Delete(zip); } catch { }
+                }
+            }
+        }
+        finally
+        {
+            IsFetchingDefaults = false;
+            await ReloadPacksAsync(announce: false); // picks the saved (default) packs up by name
+        }
+    }
 
     /// <summary>Re-scans the sounds folder. Returns the problems found with individual packs.</summary>
     public async Task<List<string>> ReloadPacksAsync(bool announce)

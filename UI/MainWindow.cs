@@ -268,7 +268,8 @@ sealed class MainWindow : Form
         powerSwitch.Checked = s.Enabled;
         powerLabel.Text = s.Enabled ? "Sounds on" : "Muted";
         powerLabel.ForeColor = s.Enabled ? Theme.Text : Theme.Muted;
-        loadingLabel.Visible = app.IsLoadingPacks;
+        loadingLabel.Visible = app.IsLoadingPacks || app.IsFetchingDefaults;
+        loadingLabel.Text = app.IsFetchingDefaults ? "Downloading default packs…" : "Loading custom packs…";
 
         // keyboard
         gallery.SetPacks(app.Packs, pack);

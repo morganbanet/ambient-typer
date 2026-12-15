@@ -6,7 +6,7 @@ namespace AmbientTyper;
 sealed class Settings
 {
     public bool Enabled { get; set; } = true;
-    public string Pack { get; set; } = BuiltInPacks.DefaultPackName;
+    public string Pack { get; set; } = DefaultPacks.KeyboardName;
     public float Volume { get; set; } = 0.5f;
     public bool KeyUpSounds { get; set; } = true;
     public bool StereoSpread { get; set; } = true;
@@ -15,7 +15,7 @@ sealed class Settings
 
     // Mouse
     public bool MouseEnabled { get; set; } = true;
-    public string MousePack { get; set; } = BuiltInPacks.DefaultMousePackName;
+    public string MousePack { get; set; } = DefaultPacks.MouseName;
     /// <summary>Mouse loudness (the keyboard has its own Volume).</summary>
     public float MouseVolume { get; set; } = 0.8f;
     public bool MouseUpSounds { get; set; } = true;
