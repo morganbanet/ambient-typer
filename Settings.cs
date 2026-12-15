@@ -68,6 +68,8 @@ static class Startup
 {
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     const string ValueName = "AmbientTyper";
+    // Where Task Manager records whether a startup entry is enabled. Left behind, it shows up there as a blank entry.
+    const string ApprovedKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
 
     /// <summary>Passed by the startup entry so signing in starts the app quietly in the tray (no window).</summary>
     public const string BackgroundFlag = "--background";
@@ -96,7 +98,21 @@ static class Startup
     {
         using var key = Registry.CurrentUser.CreateSubKey(RunKey);
         if (enabled) key.SetValue(ValueName, CommandFor(exePath ?? Environment.ProcessPath!));
-        else key.DeleteValue(ValueName, throwOnMissingValue: false);
+        else
+        {
+            key.DeleteValue(ValueName, throwOnMissingValue: false);
+            RemoveApproval();
+        }
+    }
+
+    static void RemoveApproval()
+    {
+        try
+        {
+            using var approved = Registry.CurrentUser.OpenSubKey(ApprovedKey, writable: true);
+            approved?.DeleteValue(ValueName, throwOnMissingValue: false);
+        }
+        catch { }
     }
 
     /// <summary>True when the startup entry launches the given exe.</summary>
@@ -112,6 +128,9 @@ static class Startup
             string exe = Environment.ProcessPath ?? "";
             if (key?.GetValue(ValueName) is string s && PointsTo(exe) && !s.Contains(BackgroundFlag, StringComparison.Ordinal))
                 Set(true);
+            // An enabled/disabled record with no startup entry (left by an older uninstall) shows in Task Manager
+            // as a blank "AmbientTyper" row.
+            if (key?.GetValue(ValueName) == null) RemoveApproval();
         }
         catch { }
     }

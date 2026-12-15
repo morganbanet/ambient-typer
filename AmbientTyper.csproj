@@ -14,6 +14,9 @@
     <!-- No WinForms designer is used, so designer-serialization attributes aren't needed. -->
     <NoWarn>$(NoWarn);WFO1000</NoWarn>
     <Product>Ambient Typer</Product>
+    <!-- Task Manager shows the title as the app's name and the company as its publisher. -->
+    <AssemblyTitle>Ambient Typer</AssemblyTitle>
+    <Company>Ambient Typer</Company>
     <ApplicationIcon>AmbientTyper.ico</ApplicationIcon>
     <Description>Plays keyboard and mouse sound effects while you type.</Description>
   </PropertyGroup>
