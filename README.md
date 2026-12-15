@@ -2,6 +2,8 @@
 
 A small Windows app that plays keyboard and mouse sound effects whenever you type or click, in any program. It runs in the system tray.
 
+![The Ambient Typer window on its Keyboard tab, with the Cherry MX Brown pack selected](docs/screenshots/keyboard.png)
+
 ## Install it
 
 Download **AmbientTyper-Setup.exe** from the [latest release](https://github.com/morganbanet/ambient-typer/releases/latest) and run it. (If you build from source, it's in `installer\`.) It needs no admin rights and no separate .NET install, so you can also give it to friends. It installs just for you, into `%LOCALAPPDATA%\Programs\Ambient Typer`, and adds:
@@ -44,6 +46,8 @@ The switch at the top mutes or unmutes everything. Below it are four tabs. You c
 
 Holding a key down plays one sound, not a stream of repeats.
 
+![The Mouse tab, with the Wooden pack selected and a live mouse preview](docs/screenshots/mouse.png)
+
 ### Mouse
 
 - **Sound pack**: new installs start on Mechvibes' **Wooden** pack (downloaded on first run). There are also the built-in **Classic click** and **Soft click**, plus any mouse packs you install.
@@ -61,10 +65,18 @@ Browse the [Mechvibes](https://mechvibes.com) community library and install pack
 - Click a pack's name to open its page on mechvibes.com.
 - **Install** downloads the pack, checks it against the library's checksum and switches to it. Installed packs show **Use** or **In use**, and **Update** when the author has published a newer version.
 
+![The Get more packs tab, listing community packs from the Mechvibes library](docs/screenshots/library.png)
+
 ### Settings
 
 - **Appearance**: pick a theme. **Cafe** (the default) is a light latte look, **Midnight** is dark charcoal with teal, and **Rustic** is dark walnut with copper. The keycap app icon changes colour to match, in the window, taskbar, tray and the Start menu and desktop shortcuts. The exe file itself (and the installer) always uses the Cafe look.
 - **Quiet apps**: apps where typing makes no sound, for example games, music software or video calls. Click **Add app…** to pick one that's open, or browse for its program file. Sounds stop while that app is in front and come back when you switch away. **Mute mouse clicks over them too** also silences clicks and scrolling over those apps' windows.
+
+![The Settings tab, with the three themes and the quiet apps list](docs/screenshots/settings.png)
+
+The three themes, Cafe, Midnight and Rustic:
+
+![The Keyboard tab in the Cafe, Midnight and Rustic themes, side by side](docs/screenshots/themes.png)
 
 The app follows your default audio device, so switching to headphones works. Settings are saved in `%APPDATA%\AmbientTyper\settings.json`.
 
