@@ -24,7 +24,10 @@ sealed unsafe class InputMonitor : IDisposable
     const ushort EV_KEY = 1, EV_REL = 2;
     const ushort REL_WHEEL = 8;
     const int KEY_A = 30, KEY_Z = 44, KEY_KP0 = 82, BTN_LEFT = 0x110;
+    const int INPUT_PROP_DIRECT = 1; // a touchscreen or drawing tablet, not a touchpad
     const int RescanMs = 2000;
+    /// <summary>Touchpad taps this soon after a key press are ignored, like the desktop's "disable while typing".</summary>
+    const long TapAfterTypingMs = 300;
 
     [StructLayout(LayoutKind.Sequential)]
     struct PollFd { public int Fd; public short Events; public short Revents; }
@@ -37,6 +40,12 @@ sealed unsafe class InputMonitor : IDisposable
     [DllImport("libc")] static extern int close(int fd);
     [DllImport("libc", SetLastError = true)] static extern nint read(int fd, void* buffer, nint count);
     [DllImport("libc", SetLastError = true)] static extern int poll(PollFd* fds, nuint count, int timeoutMs);
+    [DllImport("libc", SetLastError = true)] static extern int ioctl(int fd, nuint request, void* arg);
+
+    // struct input_absinfo, read with EVIOCGABS(axis) = _IOR('E', 0x40 + axis, struct input_absinfo).
+    [StructLayout(LayoutKind.Sequential)]
+    struct AbsInfo { public int Value, Minimum, Maximum, Fuzz, Flat, Resolution; }
+    static nuint EVIOCGABS(int axis) => (nuint)(0x80000000u | ((uint)sizeof(AbsInfo) << 16) | ('E' << 8) | (uint)(0x40 + axis));
 
     sealed class Device
     {
@@ -44,12 +53,15 @@ sealed unsafe class InputMonitor : IDisposable
         public required string Name { get; init; }
         public bool IsKeyboard { get; init; }
         public bool IsMouse { get; init; }
+        public bool IsTouchpad { get; init; }
         public int Fd = -1;
+        public TapDetector? Taps;
     }
 
     readonly Dictionary<string, Device> openDevices = new();
     readonly HashSet<string> denied = new();
     readonly bool[] held = new bool[256];
+    long lastKeyDownAt = long.MinValue / 2;
     readonly Thread thread;
     volatile bool disposed;
     long lastScan;
@@ -61,6 +73,11 @@ sealed unsafe class InputMonitor : IDisposable
     public event Action<KeyInfo>? KeyUp;
     /// <summary>(button code, isDown) using Mechvibes' names ("MouseLeft", "MouseWheelUp", …). Wheel ticks arrive as a "down".</summary>
     public event Action<string, bool>? Button;
+    /// <summary>
+    /// A touchpad tap that the desktop turns into a click ("MouseLeft", "MouseRight" or "MouseMiddle"). The touchpad
+    /// reports only the touch, so this comes from <see cref="TapDetector"/> rather than <see cref="Button"/>.
+    /// </summary>
+    public event Action<string>? Tap;
     /// <summary>The set of devices, or our access to them, changed.</summary>
     public event Action<InputStatus>? StatusChanged;
 
@@ -140,6 +157,13 @@ sealed unsafe class InputMonitor : IDisposable
 
     void Handle(Device d, InputEvent e)
     {
+        if (d.Taps != null)
+        {
+            bool justTyped = Environment.TickCount64 - lastKeyDownAt < TapAfterTypingMs;
+            if (d.Taps.Feed(e.Type, e.Code, e.Value, e.Sec * 1_000_000 + e.Usec, ignoreNewTouch: justTyped) is { } tap)
+                Tap?.Invoke(tap);
+        }
+
         if (e.Type == EV_KEY)
         {
             int code = e.Code;
@@ -148,6 +172,7 @@ sealed unsafe class InputMonitor : IDisposable
                 if (e.Value == 1)
                 {
                     held[code] = true;
+                    lastKeyDownAt = Environment.TickCount64;
                     KeyDown?.Invoke(EvdevKeys.ToKeyInfo(code));
                 }
                 else if (e.Value == 0 && held[code])
@@ -208,13 +233,14 @@ sealed unsafe class InputMonitor : IDisposable
                 continue;
             }
             info.Fd = fd;
+            if (info.IsTouchpad) info.Taps = CreateTapDetector(fd);
             openDevices[node] = info;
             changed = true;
         }
 
         summary = found.Values.Select(d =>
         {
-            string kind = d.IsKeyboard && d.IsMouse ? "keyboard+mouse" : d.IsKeyboard ? "keyboard" : "mouse";
+            string kind = d.IsTouchpad ? "touchpad" : d.IsKeyboard && d.IsMouse ? "keyboard+mouse" : d.IsKeyboard ? "keyboard" : "mouse";
             string state = openDevices.ContainsKey(d.Node) ? "listening" : "no permission";
             return $"{d.Node,-8} {kind,-15} {state,-14} {d.Name}";
         }).ToArray();
@@ -227,6 +253,15 @@ sealed unsafe class InputMonitor : IDisposable
         }
     }
 
+    /// <summary>Sets up tap detection for a touchpad, using its size and resolution.</summary>
+    static TapDetector CreateTapDetector(int fd)
+    {
+        AbsInfo x = default, y = default;
+        ioctl(fd, EVIOCGABS(TapDetector.ABS_X), &x);
+        ioctl(fd, EVIOCGABS(TapDetector.ABS_Y), &y);
+        return new TapDetector(x.Resolution, y.Resolution, x.Maximum - x.Minimum, y.Maximum - y.Minimum);
+    }
+
     void Drop(Device d, bool notify = true)
     {
         close(d.Fd);
@@ -235,8 +270,8 @@ sealed unsafe class InputMonitor : IDisposable
     }
 
     /// <summary>
-    /// Parses /proc/bus/input/devices for event nodes that are keyboards (they have letter or numpad keys) or mice
-    /// (they have a left button or a scroll wheel). Power buttons, media-key-only devices and so on are skipped.
+    /// Parses /proc/bus/input/devices for event nodes that are keyboards (they have letter or numpad keys), mice
+    /// (they have a left button or a scroll wheel) or touchpads (finger touches with a position, not a touchscreen). Power buttons, media-key-only devices and so on are skipped.
     /// </summary>
     static Dictionary<string, Device> ReadDeviceList()
     {
@@ -248,7 +283,7 @@ sealed unsafe class InputMonitor : IDisposable
         foreach (string block in text.Split("\n\n", StringSplitOptions.RemoveEmptyEntries))
         {
             string name = "", node = "";
-            ulong[] keys = [], rels = [];
+            ulong[] keys = [], rels = [], abs = [], props = [];
             foreach (string raw in block.Split('\n'))
             {
                 string line = raw.Trim();
@@ -257,11 +292,16 @@ sealed unsafe class InputMonitor : IDisposable
                     node = line[12..].Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(h => h.StartsWith("event", StringComparison.Ordinal)) ?? "";
                 else if (line.StartsWith("B: KEY=", StringComparison.Ordinal)) keys = Bitmap(line[7..]);
                 else if (line.StartsWith("B: REL=", StringComparison.Ordinal)) rels = Bitmap(line[7..]);
+                else if (line.StartsWith("B: ABS=", StringComparison.Ordinal)) abs = Bitmap(line[7..]);
+                else if (line.StartsWith("B: PROP=", StringComparison.Ordinal)) props = Bitmap(line[8..]);
             }
             if (node.Length == 0) continue;
             bool keyboard = (Has(keys, KEY_A) && Has(keys, KEY_Z)) || Has(keys, KEY_KP0);
             bool mouse = Has(keys, BTN_LEFT) || Has(rels, REL_WHEEL);
-            if (keyboard || mouse) result[node] = new Device { Node = node, Name = name, IsKeyboard = keyboard, IsMouse = mouse };
+            bool touchpad = Has(keys, TapDetector.BTN_TOUCH) && Has(keys, TapDetector.BTN_TOOL_FINGER)
+                && Has(abs, TapDetector.ABS_X) && !Has(props, INPUT_PROP_DIRECT);
+            if (keyboard || mouse || touchpad)
+                result[node] = new Device { Node = node, Name = name, IsKeyboard = keyboard, IsMouse = mouse || touchpad, IsTouchpad = touchpad };
         }
         return result;
     }

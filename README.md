@@ -120,7 +120,7 @@ Ubuntu shows the tray icon through its built-in AppIndicator extension. On other
 - **Start when you log in** is on from the first run (it starts quietly in the tray), and you can turn it off on the Keyboard or Settings tab. It's an entry in `~/.config/autostart`.
 - Settings are in `~/.config/AmbientTyper/settings.json` and packs in `~/.local/share/ambient-typer/sounds`.
 - `.wav`, `.mp3`, `.ogg` and `.aiff` sounds work out of the box. `.flac` and `.m4a` need `ffmpeg` (`sudo apt install ffmpeg`).
-- Touchpad tap-to-click makes no sound (pressing the touchpad down does), because taps only become clicks inside the desktop, where Ambient Typer can't hear them.
+- Tapping the touchpad to click makes a click sound too: one finger for a left click, two for a right click and three for a middle click. It follows Ubuntu's **Tap to Click** setting (Settings → Mouse & Touchpad), so taps are only heard when they really click. To silence taps but keep other clicks, turn off **Touchpad tap sounds** on the Mouse tab.
 - Sound goes through PulseAudio or PipeWire, which is Ubuntu's default.
 - If keys are silent, `ambient-typer --diagnose` lists the keyboards and mice it found, whether it can read them, and the keys you press for a few seconds.
 

@@ -39,7 +39,8 @@ static class Program
         // Troubleshooting: what keyboards and mice can be heard, and the events coming in for a few seconds.
         if (args.Contains("--diagnose"))
         {
-            Diagnose();
+            int i = Array.IndexOf(args, "--diagnose");
+            Diagnose(i + 1 < args.Length && int.TryParse(args[i + 1], out int seconds) ? Math.Clamp(seconds, 1, 600) : 6);
             return 0;
         }
 
@@ -84,7 +85,8 @@ static class Program
         }
     }
 
-    static void Diagnose()
+    /// <summary>--diagnose [seconds]: lists the keyboards, mice and touchpads found, then prints input for a while.</summary>
+    static void Diagnose(int seconds)
     {
         Console.WriteLine($"Ambient Typer {typeof(Program).Assembly.GetName().Version?.ToString(3)} for user {Environment.UserName}");
         Console.WriteLine($"In the input group: {(InputAccess.IsListedInGroup() ? "yes" : "no")}");
@@ -92,6 +94,7 @@ static class Program
         input.KeyDown += k => Console.WriteLine($"  key down   {KeyCodes.FromKey(k) ?? "?"} (vk 0x{k.Vk:X2})");
         input.KeyUp += k => Console.WriteLine($"  key up     {KeyCodes.FromKey(k) ?? "?"}");
         input.Button += (b, down) => Console.WriteLine($"  mouse {(down ? "down" : "up  ")} {b}");
+        input.Tap += b => Console.WriteLine($"  touchpad tap {b}");
         Thread.Sleep(1500);
         var s = input.Status;
         Console.WriteLine($"Keyboards: {s.Keyboards}, mice: {s.Mice}, refused: {s.Denied}{(s.NeedsPermission ? "  (needs permission)" : "")}");
@@ -99,8 +102,11 @@ static class Program
         using var audio = new AudioEngine();
         Thread.Sleep(500);
         Console.WriteLine("Sound output: " + (audio.Problem ?? "ok"));
-        Console.WriteLine("Listening for 6 seconds...");
-        Thread.Sleep(6000);
+        TouchpadSettings.Refresh();
+        Thread.Sleep(500);
+        Console.WriteLine("Tap to click: " + (TouchpadSettings.TapToClick ? "on" : "off"));
+        Console.WriteLine($"Listening for {seconds} seconds...");
+        Thread.Sleep(seconds * 1000);
     }
 
     static void CheckPack(string dir)

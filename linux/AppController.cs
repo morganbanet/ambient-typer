@@ -13,7 +13,8 @@ sealed class AppController
     public static readonly int[] VolumeSteps = { 10, 25, 40, 50, 65, 80, 100 };
     const long MinMsBetweenPresses = 5;     // guards against floods of injected key events
     const long MinMsBetweenWheelTicks = 30; // smooth-scrolling wheels fire very fast
-    const float MousePan = 0.35f;           // with stereo spread on, the mouse sits to the right of the keyboard
+    const float MousePan = 0.35f;
+    const int TapReleaseMs = 70;           // a tap's "release" follows its "press" this much later, like a quick click           // with stereo spread on, the mouse sits to the right of the keyboard
 
     readonly Settings settings = Settings.Load();
     readonly AudioEngine audio = new();
@@ -79,6 +80,8 @@ sealed class AppController
         input.KeyDown += OnKeyDown;
         input.KeyUp += OnKeyUp;
         input.Button += OnMouseButton;
+        input.Tap += OnTouchpadTap;
+        TouchpadSettings.Refresh();
         input.StatusChanged += _ => Dispatcher.UIThread.Post(Changed);
 
         // Launching the app again while we're running brings the window up.
@@ -148,6 +151,14 @@ sealed class AppController
             var clip = p.PickMouse(code, down, rng);
             if (clip != null) PlayAt(clip, p.Gain * settings.MouseVolume, settings.StereoSpread ? MousePan : 0f, p.RandomVariation);
         }
+    }
+
+    /// <summary>A touchpad tap: sounds like a click of that button (press, then release a moment later).</summary>
+    void OnTouchpadTap(string code)
+    {
+        if (!settings.TouchpadTapSounds || !TouchpadSettings.TapToClick) return;
+        OnMouseButton(code, true);
+        _ = Task.Delay(TapReleaseMs).ContinueWith(_ => OnMouseButton(code, false), TaskScheduler.Default);
     }
 
     void PlayAt(float[] clip, float gain, float pan, bool vary)
@@ -269,6 +280,8 @@ sealed class AppController
     public void SetMouseUpSounds(bool on) { settings.MouseUpSounds = on; settings.Save(); Changed(); }
 
     public void SetMouseWheelSounds(bool on) { settings.MouseWheelSounds = on; settings.Save(); Changed(); }
+
+    public void SetTouchpadTapSounds(bool on) { settings.TouchpadTapSounds = on; settings.Save(); Changed(); }
 
     // ----- keyboard access -----
 

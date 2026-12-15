@@ -63,9 +63,9 @@ abstract class PackPageBase : Grid
     protected SoundPack Current => kind == PackKind.Mouse ? App.CurrentMousePack : App.CurrentPack;
 
     /// <summary>Adds the two cards at the bottom (settings on the left, live preview on the right).</summary>
-    protected void SetBottom(Control left, Control right)
+    protected void SetBottom(Control left, Control right, double height = 232)
     {
-        var bottom = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), ColumnSpacing = 18, Height = 232 };
+        var bottom = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), ColumnSpacing = 18, Height = height };
         bottom.Children.Add(Ui.Card(left));
         var r = Ui.Card(right);
         Grid.SetColumn(r, 1);
@@ -163,7 +163,7 @@ sealed class MousePage : PackPageBase
 {
     readonly VolumeSlider volume;
     readonly TextBlock volumePercent = Ui.Muted("");
-    readonly Switch enabled = new(), release = new(), wheel = new();
+    readonly Switch enabled = new(), release = new(), wheel = new(), taps = new();
 
     public MousePreview Preview { get; } = new();
 
@@ -174,6 +174,7 @@ sealed class MousePage : PackPageBase
         enabled.Toggled += on => app.SetMouseEnabled(on);
         release.Toggled += on => app.SetMouseUpSounds(on);
         wheel.Toggled += on => app.SetMouseWheelSounds(on);
+        taps.Toggled += on => app.SetTouchpadTapSounds(on);
 
         var left = new StackPanel { Spacing = 10 };
         left.Children.Add(Ui.SwitchRow("Mouse click sounds", "Play a sound when you click", enabled));
@@ -181,8 +182,9 @@ sealed class MousePage : PackPageBase
         left.Children.Add(volume);
         left.Children.Add(Ui.SwitchRow("Button release sounds", "A softer click when buttons come back up", release));
         left.Children.Add(Ui.SwitchRow("Scroll wheel sounds", "A tiny tick for each notch you scroll", wheel));
+        left.Children.Add(Ui.SwitchRow("Touchpad tap sounds", "A click when you tap the touchpad to click", taps));
 
-        SetBottom(left, PreviewCard("Live preview", Ui.Muted("Click and scroll anywhere. Dots mark buttons with their own sound.", wrap: true), Preview));
+        SetBottom(left, PreviewCard("Live preview", Ui.Muted("Click and scroll anywhere. Dots mark buttons with their own sound.", wrap: true), Preview), height: 272);
         Refresh();
     }
 
@@ -195,6 +197,7 @@ sealed class MousePage : PackPageBase
         volumePercent.Text = $"{Math.Round(s.MouseVolume * 100)}%";
         release.IsOn = s.MouseUpSounds;
         wheel.IsOn = s.MouseWheelSounds;
+        taps.IsOn = s.TouchpadTapSounds;
         Preview.Pack = App.CurrentMousePack;
     }
 }

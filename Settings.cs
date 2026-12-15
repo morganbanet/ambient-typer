@@ -19,6 +19,10 @@ sealed class Settings
     public float MouseVolume { get; set; } = 0.8f;
     public bool MouseUpSounds { get; set; } = true;
     public bool MouseWheelSounds { get; set; } = true;
+#if LINUX
+    /// <summary>Touchpad taps that click (tap-to-click) make a click sound too. Windows hears those as real clicks.</summary>
+    public bool TouchpadTapSounds { get; set; } = true;
+#endif
 
     // Settings tab
     public string ThemeName { get; set; } = AmbientTyper.Theme.DefaultName;
