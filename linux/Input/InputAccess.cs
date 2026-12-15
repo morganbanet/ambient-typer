@@ -4,8 +4,9 @@ namespace AmbientTyper;
 
 /// <summary>
 /// Getting permission to read the keyboard. Ubuntu only lets members of the "input" group read input devices, so
-/// the app offers to add the user to it (an administrator password prompt via pkexec). Group changes normally apply
-/// at the next login, so the app then restarts itself under that group (with sg) to start working straight away.
+/// the app offers to add the user to it (an administrator password prompt via pkexec). Group changes only apply to
+/// apps started after the next login, so the installed helper also gives the user read access to the devices
+/// plugged in now, and the running app starts listening straight away.
 /// </summary>
 static class InputAccess
 {
@@ -31,12 +32,20 @@ static class InputAccess
     /// <summary>The command a user can run themselves instead.</summary>
     public static string ManualCommand => $"sudo usermod -aG {Group} $USER";
 
-    /// <summary>Adds the user to the input group through the system's password prompt. Returns an error message, or null.</summary>
+    /// <summary>The helper the .deb installs next to the app (packaging/grant-input-access), with its own polkit prompt.</summary>
+    static string Helper => Path.Combine(AppContext.BaseDirectory, "grant-input-access");
+
+    /// <summary>
+    /// Adds the user to the input group, and opens up the devices plugged in now, through the system's password
+    /// prompt. Returns an error message, or null.
+    /// </summary>
     public static async Task<string?> GrantAsync()
     {
-        if (IsListedInGroup()) return null;
         if (!Desktop.HasProgram("pkexec")) return $"Couldn't ask for permission (pkexec is missing). Run this in a terminal instead: {ManualCommand}";
-        int code = await Desktop.RunAsync("pkexec", "usermod", "-aG", Group, Environment.UserName);
+        int code = File.Exists(Helper)
+            ? await Desktop.RunAsync("pkexec", Helper)
+            // Not installed from the .deb: just the group, which needs a restart (or a new login) to take effect.
+            : await Desktop.RunAsync("pkexec", "usermod", "-aG", Group, Environment.UserName);
         return code switch
         {
             0 => null,
@@ -50,6 +59,9 @@ static class InputAccess
     /// Starts a new copy of the app that already has the input group (sg picks up the new membership without logging
     /// out). Returns false if that isn't possible; the caller should then ask the user to log out and back in.
     /// </summary>
+    public static bool CanRelaunchWithGroup => Environment.ProcessPath != null && Desktop.HasProgram("sg");
+
+    /// <inheritdoc cref="CanRelaunchWithGroup"/>
     public static bool RelaunchWithGroup()
     {
         string? exe = Environment.ProcessPath;

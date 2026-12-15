@@ -30,10 +30,14 @@ for size in 16 24 32 48 64 128 256; do
 done
 install -Dm644 "$license" "$root/usr/share/doc/ambient-typer/copyright"
 
+# The helper behind the "Allow access..." button, and the polkit action that lets pkexec run it with a clear prompt.
+install -Dm644 "$here/grant-input-access" "$root/opt/ambient-typer/grant-input-access"
+install -Dm644 "$here/io.github.morganbanet.ambient-typer.policy" "$root/usr/share/polkit-1/actions/io.github.morganbanet.ambient-typer.policy"
+
 # Ownership and permissions: root-owned, directories and the binary executable, everything else read-only.
 find "$root" -type d -exec chmod 755 {} +
 find "$root/opt" -type f -exec chmod 644 {} +
-chmod 755 "$root/opt/ambient-typer/ambient-typer"
+chmod 755 "$root/opt/ambient-typer/ambient-typer" "$root/opt/ambient-typer/grant-input-access"
 find "$root/opt/ambient-typer" -type f -name "createdump" -exec chmod 755 {} +
 
 mkdir -p "$root/DEBIAN"

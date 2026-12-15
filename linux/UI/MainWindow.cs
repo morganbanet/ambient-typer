@@ -227,20 +227,30 @@ sealed class MainWindow : Window
 
         if (status.NeedsPermission)
         {
-            if (InputAccess.IsListedInGroup())
+            if (InputAccess.IsListedInGroup() && InputAccess.CanRelaunchWithGroup)
             {
                 key = "restart";
                 title = "Almost there: restart Ambient Typer to hear your keyboard";
                 body = "You've been given access. Click Restart, or log out and back in.";
-                var restart = new PillButton("Restart", primary: true);
-                restart.Click += () => Restart();
+                var restart = new PillButton(granting ? "Restarting…" : "Restart", primary: true) { Enabled = !granting };
+                restart.Click += () => _ = GrantAsync();
                 buttons.Add(restart);
+            }
+            else if (InputAccess.IsListedInGroup())
+            {
+                // In the group, but this copy started before that, and there's no sg to restart under it.
+                key = "finish";
+                title = "Almost there: one more step to hear your keyboard";
+                body = "You've been given access, but it only reaches apps started after you next log in. Click Finish (you'll be asked for your password again), or log out and back in.";
+                var finish = new PillButton(granting ? "Waiting…" : "Finish…", primary: true) { Enabled = !granting };
+                finish.Click += () => _ = GrantAsync();
+                buttons.Add(finish);
             }
             else
             {
                 key = "permission";
                 title = "Ambient Typer can't hear your keyboard yet";
-                body = "Ubuntu only lets members of the \"input\" group read keyboards and mice. Allow it once (you'll be asked for your password) and Ambient Typer restarts with sound.";
+                body = "Ubuntu only lets members of the \"input\" group read keyboards and mice. Allow it once (you'll be asked for your password) and sounds start straight away.";
                 var allow = new PillButton(granting ? "Waiting…" : "Allow access…", primary: true) { Enabled = !granting };
                 allow.Click += () => _ = GrantAsync();
                 buttons.Add(allow);
@@ -295,22 +305,9 @@ sealed class MainWindow : Window
         granting = true;
         bannerMessage = null;
         RefreshBanner();
-        string? message = await app.GrantInputAccessAsync(); // null: the app is restarting
+        string? message = await app.GrantInputAccessAsync(); // null: listening now, or the app is restarting
         granting = false;
         bannerMessage = message is null or "Cancelled." ? null : message;
-        RefreshBanner();
-    }
-
-    void Restart()
-    {
-        bannerMessage = null;
-        _ = RestartAsync();
-    }
-
-    async Task RestartAsync()
-    {
-        string? message = await app.GrantInputAccessAsync(); // already in the group: just restarts under it
-        bannerMessage = message;
         RefreshBanner();
     }
 

@@ -1,0 +1,19 @@
+#!/bin/sh
+# Ambient Typer's "Allow access..." button runs this through pkexec (see the polkit action
+# io.github.morganbanet.ambient-typer.grant-input-access), after asking for an administrator password.
+#
+# It adds the user who asked to the "input" group, which lets their apps read keyboards and mice from their next
+# login on, and gives them read access to the input devices plugged in right now, so Ambient Typer can start
+# listening straight away instead of needing a restart or a fresh login.
+set -eu
+
+uid="${PKEXEC_UID:?run this through pkexec}"
+user="$(id -nu "$uid")"
+
+usermod -aG input "$user"
+
+if command -v setfacl >/dev/null 2>&1; then
+    for dev in /dev/input/event*; do
+        if [ -c "$dev" ]; then setfacl -m "u:$uid:r" "$dev" || true; fi
+    done
+fi

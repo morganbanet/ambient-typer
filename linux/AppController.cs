@@ -58,6 +58,14 @@ sealed class AppController
         this.lifetime = lifetime;
         this.instance = instance;
         audio.Volume = 1f; // keyboard and mouse volumes are applied per sound
+
+        // "Start when you log in" is on by default: switch it on the first time the app runs.
+        if (!settings.LoginStartDefaultApplied)
+        {
+            try { Autostart.Set(true); } catch { }
+            settings.LoginStartDefaultApplied = true;
+            settings.Save();
+        }
         Palette.Apply(settings.ThemeName);
 
         // Built-in packs are ready instantly; custom packs (which may need decoding) load in the background.
@@ -265,20 +273,42 @@ sealed class AppController
     // ----- keyboard access -----
 
     /// <summary>
-    /// Asks for permission to read the keyboard (adds the user to the "input" group), then restarts the app so it
-    /// takes effect. Returns an error or follow-up message, or null when the app is restarting.
+    /// Asks for permission to read the keyboard (adds the user to the "input" group and opens up the devices
+    /// plugged in now) and starts listening. When the user is already in the group but this copy started before
+    /// that, a restart under the group (with sg, where it's installed) avoids asking again. Returns an error or
+    /// follow-up message, or null when it worked (or the app is restarting).
     /// </summary>
     public async Task<string?> GrantInputAccessAsync()
     {
-        string? error = await InputAccess.GrantAsync();
-        if (error != null) return error;
+        if (!(InputAccess.IsListedInGroup() && InputAccess.CanRelaunchWithGroup))
+        {
+            string? error = await InputAccess.GrantAsync();
+            if (error != null) return error;
+            input.Retry();
+            if (await WaitForKeyboardAsync()) return null;
+        }
 
-        input.Retry();
-        if (!Desktop.HasProgram("sg")) return "Done. Log out and back in to finish.";
-        instance.Dispose(); // the new copy becomes the one that's running
-        if (!InputAccess.RelaunchWithGroup()) return "Done. Log out and back in to finish.";
-        Quit();
-        return null;
+        if (InputAccess.CanRelaunchWithGroup)
+        {
+            instance.Dispose(); // the new copy becomes the one that's running
+            if (InputAccess.RelaunchWithGroup())
+            {
+                Quit();
+                return null;
+            }
+        }
+        return "Done. Log out and back in to finish.";
+    }
+
+    /// <summary>Waits up to two seconds for the input thread to open a keyboard after a <see cref="InputMonitor.Retry"/>.</summary>
+    async Task<bool> WaitForKeyboardAsync()
+    {
+        for (int i = 0; i < 20; i++)
+        {
+            await Task.Delay(100);
+            if (input.Status is { Scanned: true, Keyboards: > 0 }) return true;
+        }
+        return false;
     }
 
     // ----- packs -----

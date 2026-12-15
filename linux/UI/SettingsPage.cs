@@ -117,8 +117,10 @@ sealed class SettingsPage : ScrollViewer
         }
         else if (s.NeedsPermission && InputAccess.IsListedInGroup())
         {
-            accessTitle.Text = "Restart to finish";
-            accessBody.Text = "You've been given access. Use the Restart button at the top of the window, or log out and back in.";
+            accessTitle.Text = "One more step";
+            accessBody.Text = InputAccess.CanRelaunchWithGroup
+                ? "You've been given access. Use the Restart button at the top of the window, or log out and back in."
+                : "You've been given access. Use the Finish button at the top of the window, or log out and back in.";
         }
         else if (s.NeedsPermission)
         {

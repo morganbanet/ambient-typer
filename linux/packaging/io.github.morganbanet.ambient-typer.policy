@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Ambient Typer</vendor>
+  <vendor_url>https://github.com/morganbanet/ambient-typer</vendor_url>
+
+  <!-- The "Allow access..." button: adds the user to the input group so the app can hear the keyboard. -->
+  <action id="io.github.morganbanet.ambient-typer.grant-input-access">
+    <description>Let Ambient Typer hear your keyboard and mouse</description>
+    <message>Authentication is required to let Ambient Typer hear your keyboard and mouse</message>
+    <icon_name>ambient-typer</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/opt/ambient-typer/grant-input-access</annotate>
+  </action>
+</policyconfig>

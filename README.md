@@ -100,7 +100,7 @@ It includes everything it needs (no separate .NET install) and goes into `/opt/a
 
 ### First run: keyboard access
 
-Linux only lets members of the **input** group read keyboards and mice directly, which Ambient Typer needs in order to hear typing in every app on both Wayland and X11. The first time you open it, a banner says it can't hear your keyboard yet. Click **Allow access…** and enter your password. Ambient Typer adds you to the group and restarts itself with sound, with no need to log out.
+Linux only lets members of the **input** group read keyboards and mice directly, which Ambient Typer needs in order to hear typing in every app on both Wayland and X11. The first time you open it, a banner says it can't hear your keyboard yet. Click **Allow access…** and enter your password. Ambient Typer adds you to the group and starts playing sounds straight away, with no need to restart it or log out.
 
 To do it by hand instead, run this and then log out and back in:
 
@@ -117,7 +117,7 @@ Ubuntu shows the tray icon through its built-in AppIndicator extension. On other
 ### Differences from Windows
 
 - **Quiet apps** isn't available: Wayland doesn't let apps see which window is in front. The Settings tab shows **Keyboard and mouse access** in its place.
-- **Start when you log in** adds an entry to `~/.config/autostart`.
+- **Start when you log in** is on from the first run (it starts quietly in the tray), and you can turn it off on the Keyboard or Settings tab. It's an entry in `~/.config/autostart`.
 - Settings are in `~/.config/AmbientTyper/settings.json` and packs in `~/.local/share/ambient-typer/sounds`.
 - `.wav`, `.mp3`, `.ogg` and `.aiff` sounds work out of the box. `.flac` and `.m4a` need `ffmpeg` (`sudo apt install ffmpeg`).
 - Touchpad tap-to-click makes no sound (pressing the touchpad down does), because taps only become clicks inside the desktop, where Ambient Typer can't hear them.

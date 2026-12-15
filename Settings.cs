@@ -30,6 +30,14 @@ sealed class Settings
     /// <summary>Set once packs from the old "sounds" folder next to the exe have been copied to the data folder.</summary>
     public bool LegacyPacksCopied { get; set; }
 
+#if LINUX
+    /// <summary>
+    /// Set once "Start when you log in" has been turned on by default (Linux turns it on at first run; on Windows the
+    /// installer asks). After that it's left to the user, even if they turn it off.
+    /// </summary>
+    public bool LoginStartDefaultApplied { get; set; }
+#endif
+
     // Window size in 96-DPI units (0 = default).
     public int WindowWidth { get; set; }
     public int WindowHeight { get; set; }
