@@ -21,6 +21,23 @@ static class Program
             return 0;
         }
 
+        // Hidden helper: write the app and tray icons in every theme as PNGs, for the Linux app (linux/Assets/icons).
+        if (args.Length >= 2 && args[0] == "--write-icon-pngs")
+        {
+            Directory.CreateDirectory(args[1]);
+            foreach (var theme in Theme.All)
+            {
+                string name = theme.Name.ToLowerInvariant();
+                foreach (int size in new[] { 16, 24, 32, 48, 64, 128, 256 })
+                    using (var bmp = AppIcon.Render(size, theme, tile: size >= 32))
+                        bmp.Save(Path.Combine(args[1], $"{name}-{size}.png"), System.Drawing.Imaging.ImageFormat.Png);
+                foreach (bool muted in new[] { false, true })
+                    using (var bmp = AppIcon.Render(48, theme, tile: false, muted))
+                        bmp.Save(Path.Combine(args[1], $"{name}-tray{(muted ? "-muted" : "")}.png"), System.Drawing.Imaging.ImageFormat.Png);
+            }
+            return 0;
+        }
+
         // Hidden helper: report what a pack folder loads as (for troubleshooting custom/Mechvibes packs).
         if (args.Length >= 2 && args[0] == "--check-pack")
         {

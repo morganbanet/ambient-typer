@@ -3,9 +3,6 @@ using System.Runtime.InteropServices;
 
 namespace AmbientTyper;
 
-/// <summary>A key event: Windows virtual-key code plus the physical scan code.</summary>
-readonly record struct KeyInfo(int Vk, int Scan, bool Extended);
-
 /// <summary>
 /// System-wide low-level keyboard hook. Only reports *that* a key went down/up and its virtual-key
 /// code; nothing is stored or logged. Must be created on a thread with a message loop (the UI thread).

@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Ambient Typer for Linux (Ubuntu). Shares the sound-pack, Mechvibes and library code with the Windows app
+    (the files linked from the folder above); input, audio output, the window and the tray are Linux-specific.
+
+      Run it:       dotnet run (from this folder, on Linux)
+      Package it:   build-linux.ps1 in the folder above (or packaging/build-deb.sh on Linux) makes the .deb
+  -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>ambient-typer</AssemblyName>
+    <RootNamespace>AmbientTyper</RootNamespace>
+    <DefineConstants>$(DefineConstants);LINUX</DefineConstants>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+    <Product>Ambient Typer</Product>
+    <AssemblyTitle>Ambient Typer</AssemblyTitle>
+    <Company>Ambient Typer</Company>
+    <Description>Plays keyboard and mouse sound effects while you type.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../BuiltInPacks.cs" Link="Shared/BuiltInPacks.cs" />
+    <Compile Include="../KeyCodes.cs" Link="Shared/KeyCodes.cs" />
+    <Compile Include="../KeyLayout.cs" Link="Shared/KeyLayout.cs" />
+    <Compile Include="../LibraryClient.cs" Link="Shared/LibraryClient.cs" />
+    <Compile Include="../MechvibesPack.cs" Link="Shared/MechvibesPack.cs" />
+    <Compile Include="../Settings.cs" Link="Shared/Settings.cs" />
+    <Compile Include="../SoundPack.cs" Link="Shared/SoundPack.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets/**" />
+    <None Remove="packaging/**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
+    <PackageReference Include="NAudio.Core" Version="2.2.1" />
+    <PackageReference Include="NLayer" Version="1.16.0" />
+    <PackageReference Include="NVorbis" Version="0.10.5" />
+  </ItemGroup>
+
+</Project>

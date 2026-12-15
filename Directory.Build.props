@@ -1,0 +1,6 @@
+<Project>
+  <!-- Shared by the Windows app (AmbientTyper.csproj) and the Linux app (linux/AmbientTyper.Linux.csproj). -->
+  <PropertyGroup>
+    <Version>1.3.0</Version>
+  </PropertyGroup>
+</Project>

@@ -1,10 +1,12 @@
 ﻿# Ambient Typer
 
-A small Windows app that plays keyboard and mouse sound effects whenever you type or click, in any program. It runs in the system tray.
+A small app for Windows and Ubuntu Linux that plays keyboard and mouse sound effects whenever you type or click, in any program. It runs in the system tray.
 
 ![The Ambient Typer window on its Keyboard tab, with the Cherry MX Brown pack selected](docs/screenshots/keyboard.png)
 
 ## Install it
+
+On Ubuntu or another Linux distribution, see [Linux](#linux).
 
 Download **AmbientTyper-Setup.exe** from the [latest release](https://github.com/morganbanet/ambient-typer/releases/latest) and run it. (If you build from source, it's in `installer\`.) It needs no admin rights and no separate .NET install, so you can also give it to friends. It installs just for you, into `%LOCALAPPDATA%\Programs\Ambient Typer`, and adds:
 
@@ -80,6 +82,48 @@ The three themes, Cafe, Midnight and Rustic:
 
 The app follows your default audio device, so switching to headphones works. Settings are saved in `%APPDATA%\AmbientTyper\settings.json`.
 
+## Linux
+
+Ambient Typer also runs on Ubuntu 22.04 and newer (64-bit Intel/AMD), on both Wayland and X11, and on other Debian-based distributions. It has the same window, themes, packs and library as the Windows version.
+
+![Ambient Typer on Ubuntu, on its Keyboard tab with the H key lit up in the live preview](docs/screenshots/linux.png)
+
+### Install
+
+Download **ambient-typer_<version>_amd64.deb** from the [latest release](https://github.com/morganbanet/ambient-typer/releases/latest), then install it from a terminal in your Downloads folder:
+
+```bash
+sudo apt install ./ambient-typer_*_amd64.deb
+```
+
+It includes everything it needs (no separate .NET install) and goes into `/opt/ambient-typer`, with an **Ambient Typer** entry in the app grid and an `ambient-typer` command. To remove it, run `sudo apt remove ambient-typer`. That keeps your settings and packs; delete `~/.config/AmbientTyper` and `~/.local/share/ambient-typer` to remove those too.
+
+### First run: keyboard access
+
+Linux only lets members of the **input** group read keyboards and mice directly, which Ambient Typer needs in order to hear typing in every app on both Wayland and X11. The first time you open it, a banner says it can't hear your keyboard yet. Click **Allow access…** and enter your password. Ambient Typer adds you to the group and restarts itself with sound, with no need to log out.
+
+To do it by hand instead, run this and then log out and back in:
+
+```bash
+sudo usermod -aG input $USER
+```
+
+Being in the input group lets *any* program you run read your keyboard and mouse, not just Ambient Typer. That's usual on a personal computer, but think twice on a shared one. Ambient Typer itself only notices which key or button went down. It doesn't record, store or send keystrokes anywhere.
+
+### Tray icon
+
+Ubuntu shows the tray icon through its built-in AppIndicator extension. On other GNOME desktops, install the **AppIndicator and KStatusNotifierItem Support** extension (`gnome-shell-extension-appindicator`) to see it. Without a tray, open the window from the app grid instead: launching Ambient Typer again while it runs brings its window back, and **Quit Ambient Typer** is on the Settings tab.
+
+### Differences from Windows
+
+- **Quiet apps** isn't available: Wayland doesn't let apps see which window is in front. The Settings tab shows **Keyboard and mouse access** in its place.
+- **Start when you log in** adds an entry to `~/.config/autostart`.
+- Settings are in `~/.config/AmbientTyper/settings.json` and packs in `~/.local/share/ambient-typer/sounds`.
+- `.wav`, `.mp3`, `.ogg` and `.aiff` sounds work out of the box. `.flac` and `.m4a` need `ffmpeg` (`sudo apt install ffmpeg`).
+- Touchpad tap-to-click makes no sound (pressing the touchpad down does), because taps only become clicks inside the desktop, where Ambient Typer can't hear them.
+- Sound goes through PulseAudio or PipeWire, which is Ubuntu's default.
+- If keys are silent, `ambient-typer --diagnose` lists the keyboards and mice it found, whether it can read them, and the keys you press for a few seconds.
+
 ## Mechvibes sound packs
 
 Ambient Typer loads [Mechvibes](https://github.com/hainguyents13/mechvibes) sound packs: recordings of real keyboards and mice where every key or button has its own sound. Both config formats work:
@@ -138,6 +182,14 @@ powershell -ExecutionPolicy Bypass -File .\build-installer.ps1
 ```
 
 This writes `installer\AmbientTyper-Setup.exe`, a self-contained copy of the app (about 50 MB) that installs itself when its file name contains "setup". The same exe also handles `--install`, `--uninstall` and `--silent`. `AmbientTyper.ico` is the exe's icon; regenerate it with `AmbientTyper.exe --write-icon AmbientTyper.ico Cafe`.
+
+To build the Linux package from Windows (needs WSL with an Ubuntu distribution):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build-linux.ps1
+```
+
+This publishes the Linux app (`linux\AmbientTyper.Linux.csproj`, built with [Avalonia](https://avaloniaui.net)) and packs it into `installer\ambient-typer_<version>_amd64.deb`. Pass `-Distro <name>` to pick a WSL distribution. On Linux itself, run `dotnet publish linux -c Release -r linux-x64 --self-contained true -o out` and then `bash linux/packaging/build-deb.sh out <version> .`. The version number for both builds is in `Directory.Build.props`, and code shared by both versions sits in the root folder.
 
 ## Notes
 

@@ -1,0 +1,18 @@
+Package: ambient-typer
+Version: @VERSION@
+Architecture: amd64
+Maintainer: morganbanet <morganbanet@users.noreply.github.com>
+Installed-Size: @SIZE@
+Depends: libc6 (>= 2.35), libpulse0, libssl3t64 | libssl3, libfontconfig1, libx11-6, libice6, libsm6, libxi6, libxrandr2, libxcursor1, libxext6
+Recommends: pkexec | policykit-1, libnotify-bin
+Suggests: ffmpeg, gnome-shell-extension-appindicator
+Section: sound
+Priority: optional
+Homepage: https://github.com/morganbanet/ambient-typer
+Description: Keyboard and mouse sounds, everywhere you type and click
+ Ambient Typer plays satisfying mechanical keyboard and mouse sounds as you
+ type and click in any app, on Wayland and X11. It plays Mechvibes sound packs
+ and can download more from the Mechvibes community library.
+ .
+ It reads key presses from the kernel's input devices, so your account needs
+ to be in the "input" group; the app offers to set that up on first run.

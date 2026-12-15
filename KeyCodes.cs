@@ -3,6 +3,12 @@ using System.Runtime.InteropServices;
 namespace AmbientTyper;
 
 /// <summary>
+/// A key event: Windows virtual-key code plus the physical (set-1) scan code. The Linux version translates
+/// kernel key codes into the same values, so pack lookups and the stereo layout work the same on both.
+/// </summary>
+readonly record struct KeyInfo(int Vk, int Scan, bool Extended);
+
+/// <summary>
 /// Translates keys into the physical key names used by web browsers' KeyboardEvent.code ("KeyA",
 /// "ShiftLeft", "ArrowUp", …), which Mechvibes v2 packs use, and translates Mechvibes v1 (iohook) numeric codes into the same names.
 /// </summary>
@@ -25,7 +31,7 @@ static class KeyCodes
 
         int scan = k.Scan;
         bool ext = k.Extended;
-        if (scan == 0)
+        if (scan == 0 && OperatingSystem.IsWindows())
         {
             // Some injected input has no scan code: derive it from the virtual key.
             uint s = MapVirtualKey((uint)k.Vk, MAPVK_VK_TO_VSC_EX);

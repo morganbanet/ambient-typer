@@ -150,8 +150,13 @@ static class CustomPacks
     const double MaxClipSeconds = 3.0;
     public const string LibraryInfoFile = "ambienttyper-library.json";
 
+#if LINUX
+    /// <summary>Packs live in ~/.local/share/ambient-typer, so installing, updating or removing the app never loses them.</summary>
+    public static string Folder => Path.Combine(LinuxPaths.DataDir, "sounds");
+#else
     /// <summary>Packs live with the settings in %APPDATA%, so installing, updating or moving the app never loses them.</summary>
     public static string Folder => Path.Combine(Installer.DataDir, "sounds");
+#endif
     /// <summary>Where versions before 1.2 kept packs: a "sounds" folder next to the exe.</summary>
     static string LegacyFolder => Path.Combine(AppContext.BaseDirectory, "sounds");
 
@@ -324,6 +329,12 @@ static class CustomPacks
             CopyDirectory(sub, Path.Combine(to, Path.GetFileName(sub)));
     }
 
+#if LINUX
+    const string ExportCommand = "ambient-typer --export";
+#else
+    const string ExportCommand = "AmbientTyper.exe --export";
+#endif
+
     public static void EnsureFolderWithReadme()
     {
         Directory.CreateDirectory(Folder);
@@ -331,7 +342,7 @@ static class CustomPacks
         string readme = Path.Combine(Folder, "HOW TO ADD SOUNDS.txt");
         if (File.Exists(readme)) return;
         File.WriteAllText(readme,
-            """
+            $"""
             Ambient Typer — custom sound packs
             ==================================
 
@@ -368,7 +379,7 @@ static class CustomPacks
             Several clips per category are picked at random, which sounds more natural.
             Keep clips short (under ~0.3 s) and trim the silence at the start for the snappiest response.
 
-            Tip: run  AmbientTyper.exe --export  to write the built-in packs out as WAV files you can use as a starting point.
+            Tip: run  {ExportCommand}  to write the built-in packs out as WAV files you can use as a starting point.
             """);
     }
 }
@@ -388,6 +399,13 @@ static class AudioDecoder
             rate = vorbis.SampleRate;
             interleaved = ReadAll((buf, n) => vorbis.ReadSamples(buf, 0, n), (int)(maxSeconds * rate) * channels);
         }
+#if LINUX
+        else
+        {
+            // No Media Foundation on Linux: managed decoders for MP3/WAV/AIFF, ffmpeg (if installed) for the rest.
+            (interleaved, channels, rate) = LinuxDecoders.Decode(path, maxSeconds, ReadAll);
+        }
+#else
         else if (Path.GetExtension(path).Equals(".mp3", StringComparison.OrdinalIgnoreCase) && TryMp3(path, maxSeconds) is { } mp3)
         {
             (interleaved, channels, rate) = mp3;
@@ -399,6 +417,7 @@ static class AudioDecoder
             rate = reader.WaveFormat.SampleRate;
             interleaved = ReadAll((buf, n) => reader.Read(buf, 0, n), (int)(maxSeconds * rate) * channels);
         }
+#endif
 
         int frames = interleaved.Length / channels;
         var mono = new float[frames];
@@ -411,6 +430,7 @@ static class AudioDecoder
         return Resample(mono, rate);
     }
 
+#if !LINUX
     /// <summary>
     /// Decodes an MP3 frame by frame, keeping the encoder delay at the start. Windows Media Foundation (what
     /// AudioFileReader uses) trims that delay, which shifts everything ~25-50 ms earlier than the times in a
@@ -430,6 +450,7 @@ static class AudioDecoder
             return null; // no MP3 decoder available, or an unusual file: fall back to Media Foundation
         }
     }
+#endif
 
     static float[] ReadAll(Func<float[], int, int> read, int maxSamples)
     {

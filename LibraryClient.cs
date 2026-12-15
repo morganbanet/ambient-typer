@@ -121,8 +121,8 @@ static class LibraryClient
         }
     }
 
-    /// <summary>Loads a pack's icon. Only images hosted by Mechvibes are fetched.</summary>
-    public static async Task<Image?> LoadIconAsync(string? iconUrl, CancellationToken ct)
+    /// <summary>Downloads a pack's icon image. Only images hosted by Mechvibes are fetched.</summary>
+    public static async Task<byte[]?> FetchIconBytesAsync(string? iconUrl, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(iconUrl)) return null;
         if (!Uri.TryCreate(new Uri(Base), iconUrl, out var uri) || uri.Scheme != Uri.UriSchemeHttps) return null;
@@ -132,14 +132,30 @@ static class LibraryClient
             using var response = await http.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, ct);
             if (!response.IsSuccessStatusCode || response.Content.Headers.ContentLength > MaxIconBytes) return null;
             byte[] bytes = await response.Content.ReadAsByteArrayAsync(ct);
-            if (bytes.Length > MaxIconBytes) return null;
+            return bytes.Length > MaxIconBytes ? null : bytes;
+        }
+        catch
+        {
+            return null; // network hiccup: the row just shows a placeholder
+        }
+    }
+
+#if !LINUX
+    /// <summary>Loads a pack's icon. Only images hosted by Mechvibes are fetched.</summary>
+    public static async Task<Image?> LoadIconAsync(string? iconUrl, CancellationToken ct)
+    {
+        byte[]? bytes = await FetchIconBytesAsync(iconUrl, ct);
+        if (bytes == null) return null;
+        try
+        {
             using var ms = new MemoryStream(bytes);
             using var image = Image.FromStream(ms);
             return new Bitmap(image, 96, 96); // small copy: keeps memory down and frees the stream
         }
         catch
         {
-            return null; // unsupported format or network hiccup: the row just shows a placeholder
+            return null; // unsupported format: the row just shows a placeholder
         }
     }
+#endif
 }

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Ambient Typer
+GenericName=Keyboard Sounds
+Comment=Satisfying keyboard and mouse sounds, everywhere you type and click
+Exec=ambient-typer
+Icon=ambient-typer
+Terminal=false
+Categories=Utility;AudioVideo;Audio;
+Keywords=keyboard;typing;mechanical;click;sound;mechvibes;mouse;
+StartupWMClass=ambient-typer
+StartupNotify=true

@@ -10,7 +10,6 @@
     <RootNamespace>AmbientTyper</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <InvariantGlobalization>true</InvariantGlobalization>
-    <Version>1.2.3</Version>
     <!-- No WinForms designer is used, so designer-serialization attributes aren't needed. -->
     <NoWarn>$(NoWarn);WFO1000</NoWarn>
     <Product>Ambient Typer</Product>
@@ -20,6 +19,13 @@
     <ApplicationIcon>AmbientTyper.ico</ApplicationIcon>
     <Description>Plays keyboard and mouse sound effects while you type.</Description>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The Linux app lives in linux/ with its own project; it shares some files from here. -->
+    <Compile Remove="linux/**" />
+    <None Remove="linux/**" />
+    <EmbeddedResource Remove="linux/**" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="NAudio" Version="2.2.1" />
